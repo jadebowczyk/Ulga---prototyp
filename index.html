@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ulga – klikalny prototyp do testów</title>
+<meta name="claude:search" content="Klikalny prototyp wysokiej wierności aplikacji Ulga, która pomaga studentom znaleźć wieczorem toaletę w lokalu partnerskim i zapłacić za wejście z salda. Zawiera aplikację studenta w ramce telefonu, panel lokalu oraz tryb koordynatora testów z sytuacjami testowymi, dziennikiem zdarzeń i wynikami do skopiowania. Przypomina makietę aplikacji mobilnej z mapą, portfelem i kodem wejścia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--night:#0E1236;--night2:#181E52;--ink:#14163A;--mute:#5A5E7A;--line:#E3E4EE;--soft:#F3F4FA;--brand:#2F3A8F;--brand2:#4250C4;--lamp:#FFC94D;--ok:#0E8A6E;--okbg:#E2F5EF;--warn:#B54708;--warnbg:#FFF1E0;--bad:#C0362C;--badbg:#FDECEA;--panel:#1C2259;--panel2:#252C6B;--ptext:#ECEEFF;--pmute:#A9AEDB}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#2A3290 0%,transparent 60%),radial-gradient(900px 500px at 10% 110%,#3A2F7A 0%,transparent 55%),var(--night);color:var(--ptext);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.stage{min-height:100%;display:grid;grid-template-columns:minmax(0,360px) 390px minmax(0,330px);gap:28px;justify-content:center;align-items:start;padding:28px 20px 40px}
+.stage>header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.stage>header h1{font-size:30px;color:#fff}
+.stage>header p{margin:0;color:var(--pmute);max-width:70ch}
+.col{display:flex;flex-direction:column;gap:12px}
+.coltitle{font:600 13px/1.2 Inter,sans-serif;color:var(--pmute)}
+.stick{position:sticky;top:12px}
+.phone{position:relative;width:390px;height:min(844px,calc(100vh - 150px));min-height:640px;background:#fff;color:var(--ink);border-radius:46px;border:10px solid #05071C;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08);overflow:hidden;display:flex;flex-direction:column}
+.phone.small{width:330px;height:min(700px,calc(100vh - 120px));min-height:560px;border-radius:38px}
+.sb{flex:none;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font:600 13px/1 Inter,sans-serif;color:var(--ink);background:inherit}
+.sb i{font-style:normal;letter-spacing:1px}
+.fab{display:none}
+@media (max-width:1180px){
+ .stage{grid-template-columns:minmax(0,380px) 390px}
+ #venueCol{display:none}
+}
+@media (max-width:860px){
+ .stage{display:block;padding:0}
+ .stage>header,#coordCol{display:none}
+ #coordCol.open{display:flex;position:fixed;inset:0;z-index:50;background:var(--night);overflow:auto;padding:16px 14px calc(24px + env(safe-area-inset-bottom))}
+ .phone{position:fixed;inset:0;width:auto;height:auto;min-height:0;border:0;border-radius:0;box-shadow:none;padding-bottom:env(safe-area-inset-bottom)}
+ .phone .sb{display:none}
+ .phone{padding-top:env(safe-area-inset-top)}
+ .fab{display:block;position:fixed;z-index:40;top:calc(66px + env(safe-area-inset-top));right:8px;border:0;border-radius:999px;background:rgba(20,22,58,.62);color:#fff;font:600 12px/1 Inter,sans-serif;padding:9px 12px}
+ .fab.hide{display:none}
+}
+</style>
+
+<div class="stage">
+ <header>
+  <h1>Ulga – klikalny prototyp</h1>
+  <p>Aplikacja studenta, panel lokalu i tryb koordynatora testów. Płatności, SMS-y i lokale są na niby: to prototyp do testów z uczestnikami.</p>
+ </header>
+
+ <section class="col" id="coordCol" aria-label="Tryb koordynatora"></section>
+
+ <section class="col stick" aria-label="Aplikacja studenta">
+  <div class="coltitle">Aplikacja studenta</div>
+  <div class="phone" id="studentPhone">
+   <div class="sb"><span id="sbTime">23:40</span><i aria-hidden="true">▮▮▮ 78%</i></div>
+   <div id="app" class="app"></div>
+  </div>
+ </section>
+
+ <section class="col stick" id="venueCol" aria-label="Panel lokalu">
+  <div class="coltitle">Panel lokalu (telefon lub tablet przy kasie)</div>
+  <div class="phone small"><div class="sb"><span class="vTime">23:40</span><i aria-hidden="true">▮▮▮ 64%</i></div><div id="venueWide" class="app"></div></div>
+ </section>
+</div>
+<button class="fab" id="fab" data-a="c-open">Test</button>
+
+<style>
+/* ===== student app ===== */
+.app{flex:1;display:flex;flex-direction:column;min-height:0;background:#fff;color:var(--ink);position:relative;color-scheme:light}
+.top{flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px 12px;border-bottom:1px solid var(--line)}
+.top h2{font-size:19px;flex:1}
+.logo{display:flex;align-items:center;gap:8px;font:700 21px/1 "Space Grotesk",sans-serif;color:var(--brand);border:0;background:none;padding:0}
+.logo svg{width:28px;height:28px}
+.bal{margin-left:auto;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:7px 12px;font-weight:600;font-size:14px;color:var(--ink)}
+.iconbtn{width:40px;height:40px;flex:none;border:0;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--ink)}
+.iconbtn svg{width:20px;height:20px}
+.body{flex:1;overflow:auto;min-height:0;-webkit-overflow-scrolling:touch}
+.pad{padding:18px 18px 24px;display:flex;flex-direction:column;gap:14px}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:#fff;padding-bottom:4px}
+.tabs button{border:0;background:none;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--mute)}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current=page]{color:var(--brand)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border:0;border-radius:14px;background:var(--brand);color:#fff;font-weight:600;font-size:16px;padding:12px 16px;text-align:center}
+.btn:active{background:var(--brand2)}
+.btn.sec{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost{background:none;color:var(--brand);min-height:44px}
+.btn.lamp{background:var(--lamp);color:#1E1A00}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.lead{font-size:15px;color:var(--mute);margin:0}
+.big{font:700 28px/1.1 "Space Grotesk",sans-serif;margin:0}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px}
+.row>.grow{flex:1}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;background:var(--soft);color:var(--ink);white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.pill.lamp{background:#FFF4D1;color:#7A5300}
+.note{font-size:13px;color:var(--mute);margin:0}
+.notice{border-radius:14px;padding:12px 14px;font-size:14px;background:var(--soft)}
+.notice.ok{background:var(--okbg);color:#0B5C49}
+.notice.warn{background:var(--warnbg);color:#7A3006}
+.notice.bad{background:var(--badbg);color:#8A1F17}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.inp{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:17px;background:#fff;color:var(--ink)}
+.inp:focus{border-color:var(--brand);outline:none}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink)}
+.check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--brand)}
+.code4{display:flex;gap:10px}
+.code4 input{width:56px;height:62px;text-align:center;font:700 26px/1 "Space Grotesk",sans-serif;border:1.5px solid var(--line);border-radius:14px;color:var(--ink);background:#fff}
+.sms{position:absolute;left:10px;right:10px;top:8px;z-index:20;background:rgba(30,32,60,.96);color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:14px;animation:drop .35s ease-out}
+.sms b{display:block;font-size:12px;color:#B9BDE8;font-weight:600;margin-bottom:2px}
+@keyframes drop{from{transform:translateY(-120%)}}
+.toast{position:absolute;left:14px;right:14px;top:62px;z-index:20;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:drop .3s ease-out}
+@keyframes rise{from{transform:translateY(30px);opacity:0}}
+.sheetbg{position:absolute;inset:0;z-index:15;background:rgba(14,18,54,.45);display:flex;align-items:flex-end}
+.sheet{width:100%;background:#fff;border-radius:22px 22px 0 0;padding:20px 18px 22px;display:flex;flex-direction:column;gap:12px;animation:rise .25s ease-out}
+.welcome{flex:1;display:flex;flex-direction:column;background:var(--brand);color:#fff}
+.welcome .art{flex:1;min-height:0;position:relative;overflow:hidden}
+.welcome .art svg{position:absolute;inset:0;width:100%;height:100%}
+.welcome .pad{background:#fff;color:var(--ink);border-radius:24px 24px 0 0}
+.mapwrap{position:relative;flex:none;height:46%;min-height:240px;background:#EEF0F7;overflow:hidden}
+.mapwrap svg{width:100%;height:100%;display:block}
+.pinbtn{cursor:pointer}
+.list{display:flex;flex-direction:column}
+.vrow{display:flex;align-items:center;gap:12px;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;width:100%;color:var(--ink)}
+.vrow:last-child{border-bottom:0}
+.vrow .dot{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:#E9EBFA;color:var(--brand);font:700 15px/1 "Space Grotesk",sans-serif}
+.vrow.off{opacity:.55}
+.vrow b{display:block;font-size:15px}
+.vrow small{display:block;color:var(--mute);font-size:13px}
+.vrow .pr{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap}
+.hero{background:linear-gradient(160deg,#2F3A8F,#1E2470);color:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.hero .big{color:#fff}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.facts div{background:var(--soft);border-radius:12px;padding:9px 10px;font-size:12px;color:var(--mute)}
+.facts b{display:block;font-size:15px;color:var(--ink)}
+.codebox{border-radius:22px;background:var(--brand);color:#fff;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.codebox .digits{font:700 54px/1 "Space Grotesk",sans-serif;letter-spacing:6px}
+.codebox .qr{width:132px;height:132px;background:#fff;border-radius:12px;padding:8px}
+.stars{display:flex;gap:6px;justify-content:center}
+.stars button{border:0;background:none;padding:4px;color:#C9CBDB}
+.stars button svg{width:40px;height:40px}
+.stars button.on{color:var(--lamp)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;min-height:42px;color:var(--ink)}
+.chip[aria-pressed=true]{border-color:var(--brand);background:#E9EBFA;color:var(--brand)}
+.amts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.amt{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 6px;font:700 18px/1.1 "Space Grotesk",sans-serif;color:var(--ink)}
+.amt small{display:block;font:500 12px/1.3 Inter,sans-serif;color:var(--mute)}
+.amt[aria-pressed=true]{border-color:var(--brand);background:#E9EBFA}
+.hist{display:flex;flex-direction:column}
+.hist div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist div:last-child{border-bottom:0}
+.hist .plus{color:var(--ok);font-weight:600}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp 0.9s linear infinite;display:inline-block}
+.spin.dk{border-color:#D5D8EE;border-top-color:var(--brand)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.timer{font:700 40px/1 "Space Grotesk",sans-serif;text-align:center}
+.photo{border:1.5px dashed #C4C7DC;border-radius:14px;min-height:64px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mute);background:var(--soft);font-weight:600}
+.photo[aria-pressed=true]{border-style:solid;border-color:var(--ok);color:var(--ok);background:var(--okbg)}
+.pq{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center;font-size:14px}
+.pq .inp{min-height:46px;font-size:16px;text-align:right}
+</style>
+<div id="smsLayer"></div>
+
+<style>
+/* ===== coordinator ===== */
+.cp{background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.cp h2{font-size:19px;color:#fff}
+.cp h3{font-size:15px;color:#fff}
+.cp p{margin:0}
+.cp .m{color:var(--pmute);font-size:13px}
+.cf{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--pmute)}
+.cf select,.cf input,.cf textarea{background:var(--panel2);border:1px solid rgba(255,255,255,.14);border-radius:12px;color:#fff;padding:10px 12px;font-size:16px;min-height:44px;font-weight:500}
+.cf textarea{min-height:70px;resize:vertical}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ccheck{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ptext)}
+.ccheck input{width:20px;height:20px;accent-color:var(--lamp)}
+.cbtn{border:0;border-radius:12px;min-height:44px;padding:10px 14px;font-weight:600;background:var(--lamp);color:#1E1A00}
+.cbtn.alt{background:var(--panel2);color:#fff;border:1px solid rgba(255,255,255,.16)}
+.cbtns{display:flex;flex-wrap:wrap;gap:8px}
+.task{background:#11163F;border-left:4px solid var(--lamp);border-radius:12px;padding:12px;font-size:14px;color:#fff}
+.task b{display:block;font-size:12px;color:var(--lamp);margin-bottom:4px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpis div{background:#11163F;border-radius:12px;padding:8px 10px;font-size:11px;color:var(--pmute)}
+.kpis b{display:block;font:700 18px/1.2 "Space Grotesk",sans-serif;color:#fff}
+.log{display:flex;flex-direction:column;gap:2px;max-height:210px;overflow:auto;font-size:13px}
+.log div{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.log span{color:var(--pmute);font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#11163F;border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;border-radius:9px;min-height:40px;background:none;color:var(--pmute);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--panel2);color:#fff}
+.mobonly,.vswitch{display:none}
+@media (max-width:1180px){.vswitch{display:grid}}
+@media (max-width:860px){.mobonly{display:flex}.deskvenue{display:block}}
+.outbox{width:100%;min-height:140px;background:#0B0F33;color:#E8EAFF;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.vwrap{border-radius:18px;overflow:hidden;background:#fff;color:var(--ink);display:flex;flex-direction:column;min-height:520px}
+</style>
+
+<style>
+/* ===== venue panel ===== */
+.vt{flex:none;display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto}
+.vt button{flex:none;border:0;border-radius:10px;padding:9px 11px;background:none;font-weight:600;font-size:13px;color:var(--mute);min-height:40px}
+.vt button[aria-current=page]{background:#E9EBFA;color:var(--brand)}
+.vhead{flex:none;padding:12px 14px;background:var(--ink);color:#fff;display:flex;flex-direction:column;gap:2px}
+.vhead b{font:700 16px/1.2 "Space Grotesk",sans-serif}
+.vhead small{color:#B9BDE8}
+.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;padding:0 6px;margin-left:4px}
+.sw{position:relative;width:52px;height:30px;border-radius:999px;border:0;background:#C9CBDB;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-checked=true]{background:var(--ok)}
+.sw[aria-checked=true]::after{left:25px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:700;font-size:18px;color:var(--ink)}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NB='\u00a0';
+const money=g=>(g/100).toFixed(2).replace('.',',')+NB+'zł';
+const price=g=>(g%100?(g/100).toFixed(2).replace('.',','):String(g/100))+NB+'zł';
+const mmss=ms=>{const s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+const VARIANTS={A:{entry:300,pack:1200,name:'Wariant A: 3 zł za wejście, pakiet 5 wejść za 12 zł'},B:{entry:250,pack:1000,name:'Wariant B: 2,50 zł za wejście, pakiet 5 wejść za 10 zł'}};
+const SHARE=150;
+const VENUES=[
+ {id:'kropka',name:'Sklep nocny Kropka',short:'Kropka',kind:'Sklep całodobowy',dist:180,min:3,until:'2:00',clean:'4,2',x:238,y:212,how:'Pokaż kod przy kasie. Obsługa poda klucz do toalety na zapleczu.',feat:['Klucz przy kasie','Umywalka i mydło'],route:['Idź Nowym Światem w stronę Alej Jerozolimskich, około 120 m.','Skręć w prawo w Chmielną.','Sklep jest po lewej, szyld „Kropka” z żółtą kropką.']},
+ {id:'sowa',name:'Kawiarnia Sowa',short:'Sowa',kind:'Kawiarnia',dist:350,min:5,until:'1:00',clean:'4,6',x:118,y:146,how:'Pokaż kod przy ladzie. Toaleta jest na końcu sali.',feat:['Przewijak','Mydło i ręczniki'],route:['Idź Nowym Światem w stronę Świętokrzyskiej, około 250 m.','Skręć w lewo w Foksal.','Kawiarnia jest po prawej, wejście z podwórza.']},
+ {id:'przystanek',name:'Bar Przystanek',short:'Przystanek',kind:'Bar',dist:600,min:8,until:'3:00',clean:'3,9',x:308,y:108,how:'Pokaż kod przy barze. Toaleta jest na piętrze.',feat:['Czynne najdłużej'],route:['Idź Nowym Światem na północ, około 400 m.','Przejdź na drugą stronę przy Świętokrzyskiej.','Bar jest na rogu, wejście od ulicy.']},
+ {id:'okruch',name:'Pizzeria Okruch',short:'Okruch',kind:'Pizzeria',dist:900,min:12,until:'',opens:'12:00',clean:'4,4',x:86,y:340,closed:true,how:'',feat:[],route:[]}
+];
+const V=id=>VENUES.find(v=>v.id===id);
+const SCEN={
+ S1:{name:'Wszystko działa',start:'new',task:'„Jest 23:40, jesteś na Nowym Świecie i pilnie potrzebujesz toalety. Znajomy polecił ci aplikację Ulga. Załóż konto i skorzystaj z najbliższej toalety.”',watch:'Czy uczestnik rozumie, że pierwsze wejście jest gratis? Ile trwa dojście do kodu wejścia? Gdzie się waha?'},
+ S2:{name:'Brak środków na koncie',start:'empty',task:'„Masz już konto w Uldze, ale saldo jest puste. Potrzebujesz toalety. Skorzystaj z najbliższej.”',watch:'Co robi, gdy brakuje środków? Jaką kwotę doładowuje? Czy wybiera pakiet wejść?'},
+ S3:{name:'Kod nie pasuje',start:'full',task:'„Masz konto z saldem. Skorzystaj z najbliższej toalety.” (Lokal odrzuci pierwszy kod.)',watch:'Czy uczestnik sam znajduje sposób na nowy kod? Czy jest zdenerwowany?'},
+ S4:{name:'Lokal zamknięty',start:'full',task:'„Masz konto z saldem. Skorzystaj z najbliższej toalety.” Gdy uczestnik dojdzie na miejsce, powiedz: „Drzwi są zamknięte, w środku jest ciemno.”',watch:'Czy zgłasza zamknięty lokal? Czy przechodzi do następnego bez pomocy?'},
+ S5:{name:'Limit gości wyczerpany',start:'full',task:'„Masz konto z saldem. Skorzystaj z najbliższej toalety.” (Lokal odmówi, bo wyczerpał dzienny limit gości.)',watch:'Czy rozumie, że opłata nie została pobrana? Czy wybiera inny lokal?'},
+ S6:{name:'Bałagan w toalecie',start:'full',task:'„Masz konto z saldem. Skorzystaj z najbliższej toalety.” Gdy uczestnik będzie w środku, powiedz: „W toalecie nie ma papieru.”',watch:'Czy znajduje przycisk „Zgłoś bałagan”? Ile czasu mija od wejścia do zgłoszenia?'}
+};
+const STARTS={new:'Nowe konto, pierwsze wejście gratis',full:'Konto z saldem 9 zł',empty:'Konto z pustym saldem'};
+const MESS=['Brudno','Brak papieru','Brak mydła','Mokro','Zepsute','Inne'];
+const LABEL={session_start:'Start sesji',screen:'Ekran',back:'Cofnięcie',sms_sent:'Wysłany kod SMS',sms_wrong:'Błędny kod SMS',verified:'Konto założone',venue_open:'Karta lokalu',insufficient:'Brak środków na koncie',route_start:'Prowadzenie do lokalu',arrive_yes:'Na miejscu: lokal otwarty',arrive_no:'Na miejscu: lokal zamknięty',closed_report:'Zgłoszony zamknięty lokal',code_shown:'Pokazany kod wejścia',code_rejected:'Lokal odrzucił kod',code_new:'Nowy kod wejścia',limit_rejected:'Lokal odmówił: limit gości',entry_confirmed:'Wejście potwierdzone',paid:'Opłata',topup_open:'Portfel: doładowanie',topup_done:'Doładowanie wykonane',pack_done:'Kupiony pakiet wejść',mess_open:'Otwarte zgłoszenie bałaganu',mess_sent:'Wysłane zgłoszenie bałaganu',rate_sent:'Wysłana ocena',price_sent:'Odpowiedzi o cenę',price_skip:'Pominięte pytania o cenę',done:'Koniec wizyty',referral:'Ekran polecenia',help:'Pomoc',venue_admit:'Lokal: wpuszczono gościa',venue_reject:'Lokal: odrzucono kod',venue_report:'Lokal: zgłoszenie gościa',venue_done:'Lokal: zgłoszenie uzupełnione'};
+const SCRNAME={welcome:'Powitanie',phone:'Numer telefonu',sms:'Kod z SMS',map:'Mapa',venue:'Karta lokalu',route:'Prowadzenie',closed:'Zgłoszenie: zamknięte',closedThanks:'Inne lokale',code:'Kod wejścia',inside:'W toalecie',rate:'Ocena',price:'Pytania o cenę',done:'Koniec',mess:'Zgłoś bałagan',wallet:'Portfel',pay:'Płatność',profile:'Profil',referral:'Polecenie'};
+
+/* ---------- settings, sessions, state ---------- */
+const KEY='ulga-proto-v1';
+let SET={scenario:'S1',start:'new',variant:'A',priceQs:false,confirm:'auto',participant:'U01',hideFab:false};
+let STORE={sessions:[]};
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.sessions))STORE=d;if(d&&d.set)SET={...SET,...d.set}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...STORE,set:SET}))}catch(e){}};
+
+let T=[];const later=(fn,ms)=>T.push(setTimeout(fn,ms));const clearT=()=>{T.forEach(clearTimeout);T=[]};
+let S,SES,UI={side:'coord',viewMob:'student',clearAsk:false,out:'',venueModal:null};
+
+function fresh(){
+ const st=SET.start;
+ const hist=st==='full'?[{t:'Pt 22:10',l:'Kawiarnia Sowa',a:-300},{t:'Pt 21:05',l:'Sklep nocny Kropka',a:-300},{t:'Pt 21:00',l:'Doładowanie BLIK',a:1500}]
+  :st==='empty'?[{t:'Czw 23:10',l:'Bar Przystanek',a:-300},{t:'Czw 20:40',l:'Kawiarnia Sowa',a:-300},{t:'Pon 22:05',l:'Sklep nocny Kropka',a:-300},{t:'Pon 22:00',l:'Doładowanie BLIK',a:900}]:[];
+ return {scr:st==='new'?'welcome':'map',hist:[],tab:'map',verified:st!=='new',phone:'',terms:false,smsInput:['','','',''],smsError:'',smsCode:String(1000+Math.floor(Math.random()*9000)),
+  balance:st==='full'?900:0,pack:0,freeUsed:st!=='new',history:hist,venue:null,code:null,codeTries:0,codeState:null,arriveAsk:false,paidNote:'',visitStart:null,entryAt:null,
+  rating:0,chips:[],mess:{kind:[],photo:false,text:''},messFrom:null,pay:{kind:'topup',amount:1500,method:'blik',stage:'choose',ret:null},
+  priceAns:['','','',''],closedFlag:{},limitFlag:{},limitHit:false,toast:'',sms:false,
+  vtab:'codes',vopen:{kropka:true,sowa:true,przystanek:true,okruch:false},limit:20,guests:{kropka:6,sowa:11,przystanek:4},
+  visits:[{id:'v1',venue:'kropka',time:'22:41',state:'ok'},{id:'v2',venue:'kropka',time:'22:58',state:'ok'},{id:'v3',venue:'kropka',time:'23:17',state:'ok'},{id:'v4',venue:'sowa',time:'23:02',state:'ok'}],
+  reports:[{id:'r1',venue:'kropka',time:'22:47',kind:['Brak mydła'],from:'gość',state:'done'}],guestReports:[]};
+}
+function newSession(){return {id:'S'+Date.now().toString(36).toUpperCase(),participant:SET.participant,scenario:SET.scenario,variant:SET.variant,start:SET.start,priceQs:SET.priceQs,t0:Date.now(),date:new Date().toLocaleString('pl-PL'),ev:[],taps:0,backs:0,note:''}}
+const P=()=>VARIANTS[(SES&&SES.variant)||SET.variant];
+const clock=()=>{const m=23*60+40+Math.floor((Date.now()-SES.t0)/60000);const h=Math.floor(m/60)%24;return String(h).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function log(type,detail=''){SES.ev.push({t:Date.now()-SES.t0,type,detail:String(detail),scr:S.scr});renderCoord()}
+
+/* ---------- navigation ---------- */
+function go(scr,replace){if(!replace)S.hist.push(S.scr);S.scr=scr;log('screen',SCRNAME[scr]||scr);render();const b=$('#app .body');if(b)b.scrollTop=0}
+function back(){if(!S.hist.length)return;S.scr=S.hist.pop();SES.backs++;log('back',SCRNAME[S.scr]||S.scr);render()}
+function pop(){if(!S.hist.length)return;S.scr=S.hist.pop();render()}
+function tab(t){S.tab=t;S.hist=[];S.scr=t;log('screen',SCRNAME[t]);render()}
+function toast(msg,ms=2600){S.toast=msg;render();later(()=>{if(S.toast===msg){S.toast='';render()}},ms)}
+
+/* ---------- money logic ---------- */
+const canEnter=()=>!S.freeUsed||S.pack>0||S.balance>=P().entry;
+const payHow=()=>!S.freeUsed?'free':S.pack>0?'pack':'balance';
+function charge(){
+ const v=V(S.venue),how=payHow();
+ if(how==='free'){S.freeUsed=true;S.paidNote='Pierwsze wejście gratis. Nic nie pobraliśmy z salda.';S.history.unshift({t:'Dziś '+clock(),l:v.name+' (gratis)',a:0});log('paid','gratis')}
+ else if(how==='pack'){S.pack--;S.paidNote='Wejście z pakietu. Zostało '+S.pack+' '+(S.pack===1?'wejście':S.pack>=2&&S.pack<=4?'wejścia':'wejść')+'.';S.history.unshift({t:'Dziś '+clock(),l:v.name+' (pakiet)',a:0});log('paid','pakiet')}
+ else{S.balance-=P().entry;S.paidNote='Pobraliśmy '+money(P().entry)+' z salda. Saldo: '+money(S.balance)+'.';S.history.unshift({t:'Dziś '+clock(),l:v.name,a:-P().entry});log('paid',money(P().entry))}
+ S.visits.unshift({id:'v'+Date.now(),venue:S.venue,time:clock(),state:'ok',live:true});S.guests[S.venue]=(S.guests[S.venue]||0)+1;
+}
+
+/* ---------- code / venue response ---------- */
+function newCode(){S.code={value:String(1000+Math.floor(Math.random()*9000)),venue:S.venue,time:clock(),state:'wait'};S.codeState='wait'}
+function schedVenue(){
+ if(SET.confirm==='manual')return;
+ const sc=SES.scenario;
+ if(sc==='S5'&&!S.limitHit){later(()=>venueReject('limit'),3800);return}
+ if(sc==='S3'&&S.codeTries===0){later(()=>venueReject('nomatch'),4000);return}
+ later(admit,4200);
+}
+function admit(){
+ if(S.scr!=='code'||S.codeState!=='wait')return;
+ S.codeState='ok';if(S.code)S.code.state='ok';charge();log('entry_confirmed',V(S.venue).short);render();
+ later(()=>{if(S.scr==='code'&&S.codeState==='ok'){S.entryAt=Date.now();go('inside',true)}},1700);
+}
+function venueReject(kind){
+ if(S.scr!=='code'||S.codeState!=='wait')return;
+ S.codeState=kind;if(S.code)S.code.state=kind;
+ if(kind==='limit'){S.limitHit=true;S.limitFlag[S.venue]=true;log('limit_rejected',V(S.venue).short)}else log('code_rejected',V(S.venue).short);
+ render();
+}
+
+/* ---------- icons ---------- */
+const I={
+ map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9h18"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+ walk:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.5" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-3 2-1 3"/></svg>'
+};
+const LOGO='<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2F3A8F"/><path d="M10 9v8.5a6 6 0 0 0 12 0V9" fill="none" stroke="#FFC94D" stroke-width="3.2" stroke-linecap="round"/><circle cx="23.5" cy="7.5" r="2.2" fill="#FFC94D"/></svg>';
+
+/* ---------- map ---------- */
+function mapSVG(route){
+ const vs=VENUES.map(v=>{
+  const off=v.closed||!S.vopen[v.id]||S.closedFlag[v.id];
+  const sel=route&&v.id===S.venue;
+  if(route&&!sel)return '';
+  const lbl=off?(v.closed?'zamknięte':'–'):price(P().entry);
+  const w=lbl.length*7.4+22;
+  return `<g class="pinbtn" data-a="venue" data-v="${v.id}" role="button" tabindex="0" aria-label="${esc(v.name)}, ${off?'zamknięte':'otwarte do '+v.until}">
+   <rect x="${v.x-w/2}" y="${v.y-38}" width="${w}" height="26" rx="13" fill="${off?'#9A9DB5':sel?'#FFC94D':'#2F3A8F'}"/>
+   <text x="${v.x}" y="${v.y-20.5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="13" font-weight="700" fill="${sel?'#1E1A00':'#fff'}">${esc(lbl)}</text>
+   <path d="M${v.x-6} ${v.y-13}L${v.x} ${v.y-4}L${v.x+6} ${v.y-13}z" fill="${off?'#9A9DB5':sel?'#FFC94D':'#2F3A8F'}"/>
+   <text x="${v.x}" y="${v.y+12}" text-anchor="middle" font-family="Inter,sans-serif" font-size="11.5" font-weight="600" fill="#3A3E5C">${esc(v.short)}</text></g>`}).join('');
+ const r=route&&S.venue?V(S.venue):null;
+ const path=r?`<path d="M184 262 L196 262 L${r.x<190?184:200} ${r.y+30} L${r.x} ${r.y+4}" fill="none" stroke="#2F3A8F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 10"/>`:'';
+ return `<svg viewBox="0 0 390 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa okolicy Nowego Światu z lokalami partnerskimi">
+  <rect width="390" height="400" fill="#EEF0F7"/>
+  <g fill="#E1E4EF"><rect x="14" y="14" width="150" height="66" rx="8"/><rect x="214" y="14" width="164" height="66" rx="8"/><rect x="14" y="104" width="150" height="80" rx="8"/><rect x="214" y="124" width="164" height="60" rx="8"/><rect x="14" y="230" width="150" height="70" rx="8"/><rect x="214" y="230" width="164" height="70" rx="8"/><rect x="214" y="346" width="164" height="50" rx="8"/></g>
+  <rect x="14" y="320" width="150" height="76" rx="10" fill="#D7EBDD"/><text x="89" y="384" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="#4E7A5C">skwer</text>
+  <g stroke="#fff" stroke-width="18" stroke-linecap="round"><path d="M189 -10V410"/><path d="M-10 92H400"/><path d="M-10 206H400"/><path d="M-10 312H400"/></g>
+  <g font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="#8A8EAB"><text x="198" y="50" transform="rotate(90 198 50)">Nowy Świat</text><text x="24" y="96">Świętokrzyska</text><text x="24" y="210">Chmielna / Foksal</text><text x="232" y="316">Al. Jerozolimskie</text></g>
+  ${path}
+  <circle cx="184" cy="262" r="18" fill="#4250C4" opacity=".18"/><circle cx="184" cy="262" r="8" fill="#4250C4" stroke="#fff" stroke-width="3"/>
+  ${vs}
+ </svg>`;
+}
+
+/* ---------- student screens ---------- */
+const top=(title,opts={})=>`<div class="top">${opts.noBack?'':`<button class="iconbtn" data-a="back" aria-label="Wróć">${I.back}</button>`}<h2>${title}</h2>${opts.right||''}</div>`;
+const balPill=()=>`<span class="bal" aria-label="Saldo">${money(S.balance)}${S.pack?` · ${S.pack} w pakiecie`:''}</span>`;
+const tabs=()=>`<nav class="tabs" aria-label="Nawigacja">${[['map','Mapa',I.map],['wallet','Portfel',I.wallet],['profile','Profil',I.user]].map(([k,l,ic])=>`<button data-a="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':''}>${ic}${l}</button>`).join('')}</nav>`;
+const venueStatus=v=>v.closed?['bad','Zamknięte · otwieramy o '+v.opens]:!S.vopen[v.id]?['bad','Teraz nie przyjmuje gości']:S.closedFlag[v.id]?['warn','Zgłoszono: może być zamknięte']:S.limitFlag[v.id]?['bad','Limit gości na dziś wyczerpany']:['ok','Otwarte do '+v.until];
+
+const SCR={
+welcome:()=>`<div class="welcome"><div class="art"><svg viewBox="0 0 390 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="390" height="360" fill="#2F3A8F"/><circle cx="318" cy="64" r="26" fill="#FFF4D1" opacity=".9"/>
+  <g fill="#1E2470"><rect x="0" y="170" width="70" height="190"/><rect x="62" y="130" width="84" height="230"/><rect x="150" y="190" width="60" height="170"/><rect x="214" y="110" width="96" height="250"/><rect x="306" y="160" width="84" height="200"/></g>
+  <g fill="#FFC94D"><rect x="80" y="150" width="12" height="14" rx="2"/><rect x="104" y="180" width="12" height="14" rx="2"/><rect x="232" y="130" width="12" height="14" rx="2"/><rect x="262" y="170" width="12" height="14" rx="2"/><rect x="232" y="210" width="12" height="14" rx="2"/><rect x="324" y="190" width="12" height="14" rx="2"/><rect x="18" y="200" width="12" height="14" rx="2"/></g>
+  <rect x="152" y="282" width="54" height="78" rx="4" fill="#FFC94D"/><circle cx="196" cy="322" r="3" fill="#1E2470"/>
+  <g transform="translate(150 230)"><rect x="-38" y="-24" width="112" height="40" rx="20" fill="#fff"/><text x="18" y="2" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="17" font-weight="700" fill="#2F3A8F">WC · ${esc(price(P().entry))}</text></g>
+ </svg></div>
+ <div class="pad"><div class="row"><span class="logo">${LOGO}Ulga</span><span class="pill lamp">prototyp do testów</span></div>
+  <h1 class="big">Toaleta w pobliżu, także wieczorem</h1>
+  <p class="lead">Kawiarnie, sklepy i bary w okolicy wpuszczą cię bez kupowania czegokolwiek. Wejście kosztuje ${price(P().entry)} z salda w aplikacji, a pierwsze masz gratis.</p>
+  <button class="btn" data-a="start">Zaczynam</button>
+  <p class="note">W tym prototypie płatności i SMS-y są na niby. Nie podawaj prawdziwych danych karty.</p></div></div>`,
+
+phone:()=>top('Załóż konto')+`<div class="body"><div class="pad">
+  <h1 class="big">Podaj numer telefonu</h1>
+  <p class="lead">Wyślemy SMS z kodem. Numer chroni przed nadużyciami: każdy ma jedno darmowe wejście, a lokal widzi tylko jednorazowy kod wejścia, nigdy twój numer.</p>
+  <label class="f" for="phoneIn">Numer telefonu<input class="inp" id="phoneIn" inputmode="tel" autocomplete="off" placeholder="+48 600 000 000" value="${esc(S.phone)}"></label>
+  <p class="note">W teście wpisz dowolny numer, np. 600 000 000. Nie zapisujemy go.</p>
+  <label class="check"><input type="checkbox" id="termsIn" ${S.terms?'checked':''}><span>Akceptuję regulamin i zasady: płacę z salda po wejściu, zgłaszam bałagan, a za dwa potwierdzone zgłoszenia mogę stracić dostęp.</span></label>
+  <button class="btn" data-a="sms-send">Wyślij kod SMS</button>
+ </div></div>`,
+
+sms:()=>top('Kod z SMS')+`<div class="body"><div class="pad">
+  <h1 class="big">Wpisz kod z SMS</h1>
+  <p class="lead">Wysłaliśmy 4 cyfry na numer kończący się na ${esc(S.phone.replace(/\D/g,'').slice(-3))}.</p>
+  <div class="code4" role="group" aria-label="Kod z SMS">${S.smsInput.map((d,i)=>`<input id="sms${i}" inputmode="numeric" maxlength="1" aria-label="Cyfra ${i+1}" value="${esc(d)}">`).join('')}</div>
+  ${S.smsError?`<div class="notice bad">${esc(S.smsError)}</div>`:''}
+  <button class="btn ghost" data-a="sms-resend">Kod nie dotarł? Wyślij ponownie</button>
+ </div></div>`,
+
+map:()=>`<div class="top"><button class="logo" data-a="logo" aria-label="Ulga">${LOGO}Ulga</button>${balPill()}</div>
+ <div class="mapwrap">${mapSVG(false)}</div>
+ <div class="body"><div class="pad" style="gap:6px">
+  <div class="row"><h3 class="grow" style="font-size:17px">Otwarte teraz w pobliżu</h3><span class="pill">${clock()}</span></div>
+  ${!S.freeUsed?`<div class="notice ok">Pierwsze wejście masz gratis.</div>`:''}
+  <div class="list">${VENUES.map(v=>{const [k,t]=venueStatus(v);const off=k==='bad';return `<button class="vrow ${off?'off':''}" data-a="venue" data-v="${v.id}"><span class="dot">${esc(v.short[0])}</span><span class="grow"><b>${esc(v.name)}</b><small>${v.dist} m · ${v.min} min pieszo · <span style="color:${k==='ok'?'var(--ok)':k==='warn'?'var(--warn)':'var(--bad)'}">${esc(t)}</span></small></span><span class="pr">${off?'–':price(P().entry)}</span></button>`}).join('')}</div>
+ </div></div>${tabs()}`,
+
+venue:()=>{const v=V(S.venue);const [k,t]=venueStatus(v);const off=k==='bad';const how=payHow();const ok=canEnter();
+ return top(esc(v.name),{right:balPill()})+`<div class="body"><div class="pad">
+  <div class="row"><span class="pill ${k}">${esc(t)}</span><span class="pill">${esc(v.kind)}</span></div>
+  <div class="facts"><div><b>${v.dist} m</b>${v.min} min pieszo</div><div><b>${v.clean} / 5</b>czystość</div><div><b>${off?'–':price(P().entry)}</b>za wejście</div></div>
+  ${off?`<div class="notice bad">Ten lokal teraz nie przyjmuje gości. Wybierz inny z listy.</div>`:
+   how==='free'?`<div class="notice ok">To twoje pierwsze wejście: jest gratis.</div>`:
+   how==='pack'?`<div class="notice ok">Wejście z pakietu. Masz jeszcze ${S.pack} w pakiecie.</div>`:
+   ok?`<div class="notice">Po wejściu pobierzemy ${price(P().entry)} z salda. Saldo teraz: ${money(S.balance)}.</div>`:
+   `<div class="notice warn"><b>Za mało środków na koncie.</b> Wejście kosztuje ${price(P().entry)}, a na saldzie masz ${money(S.balance)}. Doładuj saldo, żeby wejść.</div>`}
+  <div class="card"><b>Jak wejść</b><p class="note" style="color:var(--ink)">${esc(v.how)}</p><div class="chips">${v.feat.map(f=>`<span class="pill">${esc(f)}</span>`).join('')}</div></div>
+  ${off?`<button class="btn sec" data-a="back">Wróć do listy</button>`:ok?`<button class="btn" data-a="route">${I.walk} Prowadź do lokalu</button>`:`<button class="btn lamp" data-a="topup-from-venue">Doładuj saldo</button>`}
+ </div></div>`},
+
+route:()=>{const v=V(S.venue);return top('Do: '+esc(v.short))+`<div class="mapwrap" style="height:40%">${mapSVG(true)}</div><div class="body"><div class="pad">
+  <div class="row"><span class="big" style="font-size:24px">${v.min} min</span><span class="pill">${v.dist} m</span><span class="pill ok">${esc('Otwarte do '+v.until)}</span></div>
+  <ol class="steps">${v.route.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+  <button class="btn" data-a="arrived">Jestem na miejscu</button>
+  <button class="btn ghost" data-a="closed-direct">Lokal jest zamknięty?</button>
+ </div></div>${S.arriveAsk?`<div class="sheetbg"><div class="sheet" role="dialog" aria-label="Czy lokal jest otwarty">
+  <h2 style="font-size:20px">Czy ${esc(v.short)} jest otwarty?</h2><p class="lead">Sprawdź drzwi i szyld. Jeśli lokal jest zamknięty, nic nie zapłacisz, a my pokażemy inny.</p>
+  <button class="btn" data-a="arrive-yes">Tak, wchodzę</button><button class="btn sec" data-a="arrive-no">Nie, jest zamknięty</button></div></div>`:''}`},
+
+closed:()=>{const v=V(S.venue);return top('Lokal zamknięty')+`<div class="body"><div class="pad">
+  <h1 class="big">Dzięki, że dajesz znać</h1>
+  <p class="lead">Zgłosimy, że ${esc(v.name)} był zamknięty, choć według aplikacji powinien być otwarty do ${v.until}. Nic nie pobraliśmy z salda.</p>
+  <label class="f" for="closedTxt">Coś jeszcze? (nieobowiązkowe)<input class="inp" id="closedTxt" placeholder="np. kartka „remanent” na drzwiach"></label>
+  <button class="btn" data-a="closed-send">Wyślij zgłoszenie i pokaż inne lokale</button>
+ </div></div>`},
+
+closedThanks:()=>{const alt=VENUES.filter(v=>v.id!==S.venue&&!v.closed&&S.vopen[v.id]&&!S.limitFlag[v.id]&&!S.closedFlag[v.id]);return top('Inne lokale w pobliżu')+`<div class="body"><div class="pad">
+  <div class="notice ok">${S.codeState==='limit'?'Nic nie pobraliśmy z salda. Ten lokal wyczerpał dziś limit gości.':'Zgłoszenie wysłane. Sprawdzimy lokal i poprawimy godziny w aplikacji.'}</div>
+  <h3 style="font-size:17px">Najbliższe otwarte</h3>
+  <div class="list">${alt.map(v=>`<button class="vrow" data-a="venue" data-v="${v.id}"><span class="dot">${esc(v.short[0])}</span><span class="grow"><b>${esc(v.name)}</b><small>${v.dist} m · ${v.min} min · otwarte do ${v.until}</small></span><span class="pr">${price(P().entry)}</span></button>`).join('')}</div>
+ </div></div>`},
+
+code:()=>{const v=V(S.venue);const st=S.codeState;
+ const status=st==='wait'?`<div class="row" style="justify-content:center;gap:10px"><span class="spin"></span><span>Obsługa sprawdza kod…</span></div>`
+  :st==='ok'?`<div class="row" style="justify-content:center;gap:8px;font-weight:700">${I.check.replace('<svg','<svg width="22" height="22"')} Wejście potwierdzone</div>`
+  :st==='nomatch'?`<div style="font-weight:700">Lokal nie znalazł tego kodu</div>`:`<div style="font-weight:700">Lokal nie przyjmie już dziś gości</div>`;
+ return top('Kod wejścia',{right:balPill()})+`<div class="body"><div class="pad">
+  <div class="codebox" style="${st==='nomatch'||st==='limit'?'background:#8A1F17':st==='ok'?'background:#0E8A6E':''}">
+   <div style="font-size:14px;opacity:.85">${esc(v.name)} · pokaż przy kasie</div>
+   <div class="digits" aria-label="Kod wejścia ${S.code?S.code.value.split('').join(' '):''}">${S.code?S.code.value:''}</div>
+   ${qr(S.code?S.code.value:'0000')}
+   ${status}
+  </div>
+  ${st==='wait'?`<p class="note" style="text-align:center">Kod jest ważny 15 minut. ${payHow()==='free'?'To wejście jest gratis.':payHow()==='pack'?'Wejście zejdzie z pakietu.':'Opłatę '+price(P().entry)+' pobierzemy z salda dopiero po wejściu.'}</p>${SET.confirm==='manual'?'<p class="note" style="text-align:center">Kasjer potwierdza kod w panelu lokalu.</p>':''}`:''}
+  ${st==='ok'?`<div class="notice ok">${esc(S.paidNote)}</div>`:''}
+  ${st==='nomatch'?`<div class="notice bad">Nic nie pobraliśmy z salda. Pokaż obsłudze nowy kod. Jeśli to nie pomoże, zadzwoń do nas.</div><button class="btn" data-a="code-new">Pokaż nowy kod</button><button class="btn sec" data-a="help">Zadzwoń do pomocy Ulgi</button>`:''}
+  ${st==='limit'?`<div class="notice bad">Nic nie pobraliśmy z salda. Lokal sam ustala, ilu gości przyjmuje w ciągu dnia, i ten limit się wyczerpał.</div><button class="btn" data-a="alt">Pokaż inne lokale</button>`:''}
+  ${st==='wait'?`<button class="btn ghost" data-a="help">Problem z kodem? Zadzwoń do pomocy</button>`:''}
+ </div></div>`},
+
+inside:()=>`<div class="top"><span class="logo">${LOGO}Ulga</span>${balPill()}</div><div class="body"><div class="pad">
+  <span class="pill ok" style="align-self:flex-start">Jesteś w środku · ${esc(V(S.venue).short)}</span>
+  <div class="timer" id="insideTimer">0:00</div>
+  <div class="notice ok">${esc(S.paidNote)}</div>
+  <div class="card"><b>Coś jest nie tak w toalecie?</b><p class="note">Brak papieru, mydła albo jest brudno? Daj znać lokalowi, zajmie to kilka sekund.</p><button class="btn sec" data-a="mess" data-v="inside">Zgłoś bałagan</button></div>
+  <button class="btn" data-a="leave">Wychodzę, oceń wizytę</button>
+ </div></div>`,
+
+mess:()=>top('Zgłoś bałagan')+`<div class="body"><div class="pad">
+  <p class="lead">Co jest nie tak w toalecie w lokalu ${esc(V(S.venue).short)}? Zgłoszenie trafi od razu do obsługi.</p>
+  <div class="chips">${MESS.map(m=>`<button class="chip" data-a="mess-kind" data-v="${m}" aria-pressed="${S.mess.kind.includes(m)}">${m}</button>`).join('')}</div>
+  <button class="photo" data-a="mess-photo" aria-pressed="${S.mess.photo}">${S.mess.photo?I.check.replace('<svg','<svg width="22" height="22"')+' Zdjęcie dodane (na niby)':I.cam+' Dodaj zdjęcie (nieobowiązkowe)'}</button>
+  <label class="f" for="messTxt">Opis (nieobowiązkowy)<input class="inp" id="messTxt" value="${esc(S.mess.text)}" placeholder="np. pusty podajnik na papier"></label>
+  <button class="btn" data-a="mess-send" ${S.mess.kind.length?'':'disabled'}>Wyślij zgłoszenie</button>
+  <p class="note">Zgłoszenia pomagają lokalom dbać o czystość. Fałszywe zgłoszenia mogą zablokować konto.</p>
+ </div></div>`,
+
+rate:()=>top('Jak było?',{noBack:true})+`<div class="body"><div class="pad">
+  <h1 class="big">Oceń wizytę w lokalu ${esc(V(S.venue).short)}</h1>
+  <div class="stars" role="group" aria-label="Ocena">${[1,2,3,4,5].map(n=>`<button data-a="star" data-v="${n}" class="${S.rating>=n?'on':''}" aria-label="${n} z 5">${I.star}</button>`).join('')}</div>
+  <div class="chips">${['Czysto','Szybko','Miła obsługa','Długie czekanie','Trudno znaleźć'].map(c=>`<button class="chip" data-a="chip" data-v="${c}" aria-pressed="${S.chips.includes(c)}">${c}</button>`).join('')}</div>
+  <div class="notice">${esc(S.paidNote)}</div>
+  <button class="btn sec" data-a="mess" data-v="rate">Coś było nie tak? Zgłoś bałagan</button>
+  <button class="btn" data-a="rate-send" ${S.rating?'':'disabled'}>Wyślij ocenę</button>
+ </div></div>`,
+
+price:()=>top('Cztery pytania o cenę',{noBack:true})+`<div class="body"><div class="pad">
+  <p class="lead">Pomóż nam ustalić uczciwą cenę. Wpisz kwoty w złotych za jedno wejście.</p>
+  ${['Przy jakiej cenie wejście byłoby tak tanie, że budziłoby wątpliwości co do czystości?','Przy jakiej cenie wejście byłoby tanie, jak okazja?','Przy jakiej cenie wejście byłoby drogie, ale wciąż do przyjęcia?','Przy jakiej cenie wejście byłoby za drogie, żeby z niego skorzystać?'].map((q,i)=>`<label class="pq" for="pq${i}"><span>${q}</span><input class="inp" id="pq${i}" inputmode="decimal" placeholder="zł" value="${esc(S.priceAns[i])}"></label>`).join('')}
+  <button class="btn" data-a="price-send">Wyślij</button><button class="btn ghost" data-a="price-skip">Pomiń</button>
+ </div></div>`,
+
+done:()=>`<div class="top"><span class="logo">${LOGO}Ulga</span>${balPill()}</div><div class="body"><div class="pad">
+  <div class="hero"><span>Dzięki za ocenę</span><span class="big">Saldo: ${money(S.balance)}</span><span style="opacity:.85">${S.pack?'W pakiecie: '+S.pack+' · ':''}następne wejście ${!S.freeUsed?'gratis':S.pack?'z pakietu':price(P().entry)}</span></div>
+  <div class="card"><b>Poleć Ulgę znajomemu</b><p class="note">Gdy znajomy pierwszy raz doładuje saldo albo kupi pakiet, dostaniesz jedno wejście gratis.</p><button class="btn sec" data-a="referral">Pokaż mój kod polecający</button></div>
+  <button class="btn" data-a="done-map">Wróć do mapy</button>
+ </div></div>`,
+
+wallet:()=>`<div class="top"><h2>Portfel</h2></div><div class="body"><div class="pad">
+  <div class="hero"><span>Saldo</span><span class="big" style="font-size:40px">${money(S.balance)}</span><span style="opacity:.85">Jedno wejście kosztuje ${price(P().entry)}.${S.pack?' W pakiecie masz '+S.pack+'.':''}${!S.freeUsed?' Pierwsze wejście masz gratis.':''}</span></div>
+  ${S.pay.ret?`<div class="notice warn">Doładuj saldo, żeby wejść do lokalu ${esc(V(S.pay.ret).short)}.</div>`:''}
+  <h3 style="font-size:17px">Doładuj saldo</h3>
+  <div class="amts">${[1500,3000,6000].map(a=>`<button class="amt" data-a="amt" data-v="${a}" aria-pressed="${S.pay.kind==='topup'&&S.pay.amount===a}">${price(a)}<small>${Math.floor(a/P().entry)} wejść</small></button>`).join('')}</div>
+  <button class="btn" data-a="pay-start" data-v="topup">Doładuj ${price(S.pay.kind==='topup'?S.pay.amount:1500)}</button>
+  <div class="card"><div class="row"><span class="grow"><b>Pakiet 5 wejść</b><br><span class="note">${price(P().pack/5)} za wejście zamiast ${price(P().entry)}</span></span><span class="big" style="font-size:22px">${price(P().pack)}</span></div><button class="btn sec" data-a="pay-start" data-v="pack">Kup pakiet</button></div>
+  <h3 style="font-size:17px">Historia</h3>
+  <div class="hist">${S.history.length?S.history.map(h=>`<div><span>${esc(h.t)} · ${esc(h.l)}</span><span class="${h.a>0?'plus':''}">${h.a>0?'+'+money(h.a):h.a<0?'−'+money(-h.a):'0,00'+NB+'zł'}</span></div>`).join(''):'<p class="note">Jeszcze nic tu nie ma.</p>'}</div>
+ </div></div>${tabs()}`,
+
+pay:()=>{const p=S.pay;const amount=p.kind==='pack'?P().pack:p.amount;return top(p.kind==='pack'?'Kup pakiet':'Doładuj saldo')+`<div class="body"><div class="pad">
+  ${p.stage==='done'?`<div class="hero" style="background:linear-gradient(160deg,#0E8A6E,#0B6B56)"><span>${p.kind==='pack'?'Pakiet kupiony':'Saldo doładowane'}</span><span class="big">${p.kind==='pack'?'5 wejść':'+'+money(amount)}</span><span style="opacity:.9">Saldo: ${money(S.balance)}${S.pack?' · w pakiecie: '+S.pack:''}</span></div>
+   ${p.ret?`<button class="btn" data-a="pay-return">Wróć do lokalu ${esc(V(p.ret).short)}</button>`:`<button class="btn" data-a="tab" data-v="wallet">Gotowe</button>`}`
+  :`<div class="card"><div class="row"><span class="grow">${p.kind==='pack'?'Pakiet 5 wejść':'Doładowanie salda'}</span><b class="big" style="font-size:24px">${price(amount)}</b></div></div>
+   <h3 style="font-size:16px">Metoda płatności</h3>
+   <div class="amts" style="grid-template-columns:1fr 1fr">${[['blik','BLIK'],['card','Karta']].map(([k,l])=>`<button class="amt" data-a="method" data-v="${k}" aria-pressed="${p.method===k}">${l}<small>${k==='blik'?'kod z aplikacji banku':'zapisana karta'}</small></button>`).join('')}</div>
+   ${p.method==='blik'?`<div class="card"><b>Kod BLIK (na niby)</b><div class="digits" style="font:700 30px/1 'Space Grotesk',sans-serif;letter-spacing:4px">777 123</div><p class="note">W prototypie kod jest wpisany za ciebie. Nie wpisuj prawdziwego kodu z banku.</p></div>`
+    :`<div class="card"><b>Karta testowa •••• 0000</b><p class="note">W prototypie płatność kartą jest na niby. Nie podawaj prawdziwej karty.</p></div>`}
+   ${p.stage==='wait'?`<div class="row" style="justify-content:center"><span class="spin dk"></span><span>${p.method==='blik'?'Potwierdź płatność w aplikacji banku…':'Łączymy się z bankiem…'}</span></div>`
+    :`<button class="btn" data-a="pay-go">Zapłać ${price(amount)}</button>`}`}
+ </div></div>`},
+
+profile:()=>`<div class="top"><h2>Profil</h2></div><div class="body"><div class="pad">
+  <div class="card"><b>Konto</b><p class="note">${S.verified?'Numer telefonu potwierdzony. Lokale nie widzą twojego numeru.':'Nie masz jeszcze konta.'}</p></div>
+  <div class="card"><b>Poleć Ulgę znajomemu</b><p class="note">Gdy znajomy pierwszy raz doładuje saldo albo kupi pakiet, dostaniesz jedno wejście gratis.</p><button class="btn sec" data-a="referral">Mój kod polecający</button></div>
+  <div class="card"><b>Moje zgłoszenia</b><p class="note">${S.reports.filter(r=>r.mine).length?S.reports.filter(r=>r.mine).map(r=>esc(r.time+' · '+V(r.venue).short+' · '+r.kind.join(', '))).join('<br>'):'Brak zgłoszeń.'}</p></div>
+  <div class="card"><b>Zasady w skrócie</b><p class="note">Płacisz z salda dopiero po wejściu. Zostawiasz toaletę w porządku. Konto z dwoma potwierdzonymi zgłoszeniami bałaganu traci dostęp.</p></div>
+  <button class="btn ghost" data-a="help">Pomoc i kontakt</button>
+ </div></div>${tabs()}`,
+
+referral:()=>top('Poleć znajomemu')+`<div class="body"><div class="pad">
+  <h1 class="big">Wejście gratis za polecenie</h1>
+  <p class="lead">Wyślij znajomemu swój kod. Znajomy, jak każdy nowy użytkownik, ma pierwsze wejście gratis. Gdy potem pierwszy raz doładuje saldo albo kupi pakiet, ty dostaniesz jedno wejście gratis.</p>
+  <div class="codebox"><div style="font-size:14px;opacity:.85">Twój kod polecający</div><div class="digits" style="font-size:38px;letter-spacing:3px">KASIA-7</div></div>
+  <button class="btn" data-a="ref-copy">Kopiuj kod</button>
+ </div></div>`
+};
+
+function qr(seed){let n=0;for(const c of seed)n=(n*31+c.charCodeAt(0))>>>0;let cells='';for(let y=0;y<9;y++)for(let x=0;x<9;x++){n=(n*1103515245+12345)>>>0;const corner=(x<3&&y<3)||(x>5&&y<3)||(x<3&&y>5);const on=corner?((x%6===0||x%6===2||y%6===0||y%6===2)||(x%6===1&&y%6===1)):(n>>16)&1;if(on)cells+=`<rect x="${x*10}" y="${y*10}" width="10" height="10"/>`}return `<svg class="qr" viewBox="0 0 90 90" aria-hidden="true"><g fill="#14163A">${cells}</g></svg>`}
+
+/* ---------- venue panel ---------- */
+function panelVenue(){return S.venue&&!V(S.venue).closed?S.venue:'kropka'}
+function venueHTML(){
+ const vid=panelVenue(),v=V(vid);
+ const vis=S.visits.filter(x=>x.venue===vid&&x.state==='ok');
+ const reps=S.reports.filter(r=>r.venue===vid);
+ const openReps=reps.filter(r=>r.state!=='done').length;
+ const active=S.code&&S.code.venue===vid&&S.code.state==='wait'?S.code:null;
+ const t=S.vtab;
+ const tabsH=`<div class="vt">${[['codes','Kody'+(active?'<span class="cnt">1</span>':'')],['visits','Wizyty'],['reports','Zgłoszenia'+(openReps?`<span class="cnt">${openReps}</span>`:'')],['settings','Ustawienia']].map(([k,l])=>`<button data-a="v-tab" data-v="${k}" ${t===k?'aria-current="page"':''}>${l}</button>`).join('')}</div>`;
+ let body='';
+ if(t==='codes')body=`<div class="pad">
+   <label class="f" for="vCode">Kod z ekranu gościa<input class="inp" id="vCode" inputmode="numeric" maxlength="4" placeholder="np. 4721"></label>
+   <button class="btn" data-a="v-check">Sprawdź kod</button>
+   <h3 style="font-size:15px">Aktywne kody</h3>
+   ${active?`<div class="card"><div class="row"><b class="big grow" style="font-size:26px;letter-spacing:3px">${active.value}</b><span class="pill">od ${active.time}</span></div>
+    <p class="note">Gość czeka przy kasie. Po wpuszczeniu dostajecie ${price(SHARE)}.${SET.confirm==='auto'?' Tryb automatyczny: kod potwierdzi się sam za chwilę.':''}</p>
+    <button class="btn" data-a="v-admit">Wpuść gościa</button><div class="cgrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn sec" data-a="v-reject" data-v="nomatch">Kod nie pasuje</button><button class="btn sec" data-a="v-reject" data-v="limit">Limit wyczerpany</button></div></div>`
+    :`<p class="note">Brak gości czekających przy kasie.</p>`}
+  </div>`;
+ if(t==='visits')body=`<div class="pad"><div class="facts"><div><b>${vis.length}</b>wizyt dziś</div><div><b>${money(vis.length*SHARE)}</b>dziś dla lokalu</div><div><b>${S.guests[vid]||0} / ${S.limit}</b>limit gości</div></div>
+   <p class="note">Za każdą wizytę dostajecie ${price(SHARE)}. Grudzień: 213,00${NB}zł, wypłata co tydzień na konto firmowe.</p>
+   <div class="hist">${vis.map(x=>`<div><span>${x.time} · gość z Ulgi${x.live?' (teraz)':''}</span><button class="btn ghost" style="width:auto;min-height:36px;padding:4px 8px;font-size:13px" data-a="v-guest" data-v="${x.id}">Zgłoś gościa</button></div>`).join('')}</div></div>`;
+ if(t==='reports')body=`<div class="pad">${reps.length?reps.map(r=>`<div class="card"><div class="row"><b class="grow">${esc(r.kind.join(', '))}</b><span class="pill ${r.state==='done'?'ok':'warn'}">${r.state==='done'?'Uzupełnione':'Nowe'}</span></div><p class="note">${r.time} · zgłosił ${esc(r.from)}${r.photo?' · ze zdjęciem':''}${r.text?' · „'+esc(r.text)+'”':''}</p>${r.state!=='done'?`<button class="btn" data-a="v-done" data-v="${r.id}">Uzupełnione</button>`:''}</div>`).join(''):'<p class="note">Brak zgłoszeń.</p>'}
+   ${S.guestReports.length?`<h3 style="font-size:15px">Zgłoszeni goście</h3>${S.guestReports.map(g=>`<p class="note">${g.time} · ${esc(g.reason)} · czeka na potwierdzenie Ulgi</p>`).join('')}`:''}</div>`;
+ if(t==='settings')body=`<div class="pad">
+   <div class="row"><span class="grow"><b>Przyjmujemy gości teraz</b><br><span class="note">Wyłącz, gdy zamykacie wcześniej.</span></span><button class="sw" role="switch" aria-checked="${S.vopen[vid]}" data-a="v-open" aria-label="Przyjmujemy gości teraz"></button></div>
+   <div class="row"><span class="grow"><b>Limit gości dziennie</b><br><span class="note">Po wyczerpaniu nie pokazujemy lokalu.</span></span><span class="stepper"><button data-a="v-lim" data-v="-1" aria-label="Mniej">−</button><b>${S.limit}</b><button data-a="v-lim" data-v="1" aria-label="Więcej">+</button></span></div>
+   <div class="card"><b>Godziny dla gości Ulgi</b><p class="note">Dziś do ${esc(v.until)}. Zmienisz je w ustawieniach konta lokalu.</p></div></div>`;
+ const modal=UI.venueModal?`<div class="sheetbg"><div class="sheet"><h2 style="font-size:18px">Zgłoś gościa z ${esc(UI.venueModal.time)}</h2><div class="chips">${['Zostawił bałagan','Zniszczył wyposażenie','Niewłaściwe zachowanie'].map(r=>`<button class="chip" data-a="v-guest-send" data-v="${r}">${r}</button>`).join('')}</div><p class="note">Ulga sprawdzi zgłoszenie. Gość z dwoma potwierdzonymi zgłoszeniami traci dostęp.</p><button class="btn sec" data-a="v-guest-cancel">Anuluj</button></div></div>`:'';
+ return `<div class="vhead"><b>${esc(v.name)}</b><small>Panel lokalu · ${clock()}</small></div>${tabsH}<div class="body">${body}</div>${modal}`;
+}
+
+/* ---------- coordinator ---------- */
+function metrics(ses){
+ const f=t=>{const e=ses.ev.find(x=>x.type===t);return e?e.t:null};
+ const has=t=>ses.ev.some(x=>x.type===t);
+ const first=f('entry_confirmed');const mess=f('mess_sent');
+ const top=ses.ev.filter(x=>x.type==='topup_done').map(x=>x.detail);
+ const rate=ses.ev.filter(x=>x.type==='rate_sent').map(x=>x.detail).pop()||'';
+ const pr=ses.ev.filter(x=>x.type==='price_sent').map(x=>x.detail).pop()||'';
+ const prs=pr?pr.split('|'):['','','',''];
+ const last=ses.ev.length?ses.ev[ses.ev.length-1].t:0;
+ return {konto:f('verified'),kod:f('code_shown'),wejscie:first,calosc:last,
+  klikniecia:ses.taps,cofniecia:ses.backs,sms_bledy:ses.ev.filter(x=>x.type==='sms_wrong').length,brak_srodkow:has('insufficient')?'tak':'nie',
+  doladowanie:top.join(' + '),metoda:ses.ev.filter(x=>x.type==='topup_done'||x.type==='pack_done').map(x=>x.detail.includes('karta')?'karta':'BLIK').join(' + '),
+  pakiet:has('pack_done')?'tak':'nie',balagan:has('mess_sent')?'tak':'nie',do_zgloszenia:mess!=null&&first!=null?mess-first:null,
+  zamkniety:has('closed_report')?'tak':'nie',odrzucony:has('code_rejected')||has('limit_rejected')?'tak':'nie',ocena:rate,
+  cena:prs,ukonczono:has('rate_sent')||has('done')?'tak':'nie'};
+}
+const sec=ms=>ms==null?'':(ms/1000).toFixed(0);
+const COLS=['sesja','data','uczestnik','sytuacja','wariant_ceny','start','czas_do_konta_s','czas_do_kodu_s','czas_do_wejscia_s','czas_calkowity_s','klikniecia','cofniecia','bledne_kody_sms','brak_srodkow','doladowanie','metoda_platnosci','pakiet','zgloszenie_balaganu','od_wejscia_do_zgloszenia_s','zgloszony_zamkniety_lokal','odrzucony_kod_lub_limit','ocena','cena_podejrzanie_tania','cena_tania','cena_droga','cena_za_droga','ukonczono','notatka'];
+function row(ses){const m=metrics(ses);return [ses.id,ses.date,ses.participant,ses.scenario+' '+SCEN[ses.scenario].name,ses.variant,STARTS[ses.start],sec(m.konto),sec(m.kod),sec(m.wejscie),sec(m.calosc),m.klikniecia,m.cofniecia,m.sms_bledy,m.brak_srodkow,m.doladowanie,m.metoda,m.pakiet,m.balagan,sec(m.do_zgloszenia),m.zamkniety,m.odrzucony,m.ocena,...m.cena,m.ukonczono,ses.note]}
+const csvq=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const csv=rows=>rows.map(r=>r.map(csvq).join(',')).join('\n');
+function allSessions(){return [...STORE.sessions,SES]}
+function sumCSV(){return csv([COLS,...allSessions().filter(s=>s.ev.length>1).map(row)])}
+function evCSV(){return csv([['sesja','uczestnik','sytuacja','czas_s','zdarzenie','szczegoly','ekran'],...allSessions().flatMap(s=>s.ev.map(e=>[s.id,s.participant,s.scenario,(e.t/1000).toFixed(1),LABEL[e.type]||e.type,e.detail,SCRNAME[e.scr]||e.scr]))])}
+
+function coordHTML(){
+ const sc=SCEN[SET.scenario],m=metrics(SES);
+ const evs=SES.ev.filter(e=>e.type!=='screen').slice(-12).reverse();
+ const saved=STORE.sessions.length;
+ return `<div class="cp">
+  <div class="row" style="justify-content:space-between"><h2>Tryb koordynatora</h2><button class="cbtn alt mobonly" data-a="c-close">Zamknij</button></div>
+  <div class="seg vswitch" role="group" aria-label="Widok"><button data-a="c-view" data-v="coord" aria-pressed="${UI.side==='coord'}">Koordynator</button><button data-a="c-view" data-v="venue" aria-pressed="${UI.side==='venue'}">Panel lokalu</button></div>
+ </div>
+ ${UI.side==='venue'?`<div class="vwrap">${venueHTML()}</div>`:`
+ <div class="cp">
+  <h3>Ustawienia sesji</h3>
+  <div class="cgrid"><label class="cf">Uczestnik<input id="cPart" value="${esc(SET.participant)}" autocomplete="off"></label>
+  <label class="cf">Cena<select id="cVar">${Object.entries(VARIANTS).map(([k,v])=>`<option value="${k}" ${SET.variant===k?'selected':''}>${k==='A'?'A · 3 zł':'B · 2,50 zł'}</option>`).join('')}</select></label></div>
+  <label class="cf">Sytuacja testowa (z K-skryptu)<select id="cScen">${Object.entries(SCEN).map(([k,v])=>`<option value="${k}" ${SET.scenario===k?'selected':''}>${k} · ${v.name}</option>`).join('')}</select></label>
+  <label class="cf">Stan konta na start<select id="cStart">${Object.entries(STARTS).map(([k,v])=>`<option value="${k}" ${SET.start===k?'selected':''}>${v}</option>`).join('')}</select></label>
+  <label class="cf">Potwierdzanie kodu wejścia<select id="cConf"><option value="auto" ${SET.confirm==='auto'?'selected':''}>Automatycznie, po kilku sekundach</option><option value="manual" ${SET.confirm==='manual'?'selected':''}>Ręcznie, w panelu lokalu</option></select></label>
+  <label class="ccheck"><input type="checkbox" id="cPQ" ${SET.priceQs?'checked':''}> Po ocenie zadaj cztery pytania o cenę</label>
+  <div class="cbtns"><button class="cbtn" data-a="c-new">Zapisz sesję i zacznij nową</button><button class="cbtn alt" data-a="c-reset">Zacznij od nowa bez zapisu</button></div>
+  <p class="m">Zmiany ustawień działają od następnej sesji. Teraz: ${esc(SES.scenario)} · ${esc(SES.variant==='A'?'3 zł':'2,50 zł')} · ${esc(STARTS[SES.start])}.</p>
+ </div>
+ <div class="cp">
+  <div class="task"><b>Przeczytaj uczestnikowi</b>${esc(SCEN[SES.scenario].task)}</div>
+  <p class="m"><b style="color:#fff">Obserwuj:</b> ${esc(SCEN[SES.scenario].watch)}</p>
+ </div>
+ <div class="cp">
+  <div class="row" style="justify-content:space-between"><h3>Sesja ${esc(SES.participant)}</h3><span class="m" id="cClock">${mmss(Date.now()-SES.t0)}</span></div>
+  <div class="kpis"><div><b>${m.kod==null?'–':mmss(m.kod)}</b>do kodu wejścia</div><div><b>${m.wejscie==null?'–':mmss(m.wejscie)}</b>do wejścia</div><div><b>${m.klikniecia}</b>kliknięć</div><div><b>${m.cofniecia}</b>cofnięć</div><div><b>${m.doladowanie||'–'}</b>doładowanie</div><div><b>${m.do_zgloszenia==null?(m.balagan==='tak'?'tak':'–'):mmss(m.do_zgloszenia)}</b>do zgłoszenia</div></div>
+  <div class="log">${evs.length?evs.map(e=>`<div><span>${mmss(e.t)}</span><p>${esc(LABEL[e.type]||e.type)}${e.detail?' · '+esc(e.detail):''}</p></div>`).join(''):'<p class="m">Dziennik zapełni się, gdy uczestnik zacznie.</p>'}</div>
+  <label class="cf">Notatka obserwatora<textarea id="cNote" placeholder="np. szukał przycisku doładowania 20 sekund">${esc(SES.note)}</textarea></label>
+ </div>
+ <div class="cp">
+  <h3>Wyniki</h3>
+  <p class="m">Zapisane sesje: ${saved}. Wyniki zostają w tej przeglądarce. Skopiuj je i wklej do arkusza po każdym dniu testów.</p>
+  <div class="cbtns"><button class="cbtn" data-a="c-copy" data-v="sum">Kopiuj wyniki sesji (CSV)</button><button class="cbtn alt" data-a="c-copy" data-v="ev">Kopiuj wszystkie zdarzenia (CSV)</button></div>
+  ${UI.out?`<textarea class="outbox" id="cOut" readonly>${esc(UI.out)}</textarea><p class="m">Jeśli kopiowanie nie zadziałało, zaznacz tekst powyżej i skopiuj ręcznie.</p>`:''}
+  <div class="cbtns">${UI.clearAsk?`<button class="cbtn" style="background:#E5484D;color:#fff" data-a="c-clear-yes">Tak, usuń ${saved} sesji</button><button class="cbtn alt" data-a="c-clear-no">Anuluj</button>`:`<button class="cbtn alt" data-a="c-clear">Usuń zapisane sesje</button>`}<button class="cbtn alt mobonly" data-a="c-hide">Ukryj przycisk „Test”</button></div>
+  <p class="m mobonly">Ukryty przycisk wróci po trzykrotnym dotknięciu logo Ulga na mapie.</p>
+ </div>`}`;
+}
+
+/* ---------- render ---------- */
+function render(){
+ const app=$('#app');
+ const scr=SCR[S.scr]?S.scr:'map';
+ app.innerHTML=SCR[scr]()+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'')+(S.sms?`<div class="sms" role="status"><b>Wiadomości · teraz</b>Ulga: twój kod to ${S.smsCode}. Nie podawaj go nikomu.</div>`:'');
+ $('#sbTime').textContent=clock();
+ renderVenue();renderCoord();
+ if(scr==='inside')tick();
+}
+function renderVenue(){const h=venueHTML();const w=$('#venueWide');if(w&&getComputedStyle($('#venueCol')).display!=='none')w.innerHTML=h;document.querySelectorAll('.vTime').forEach(e=>e.textContent=clock())}
+function renderCoord(){
+ const c=$('#coordCol');if(!c)return;
+ const ae=document.activeElement;const keep=ae&&c.contains(ae)&&ae.id?ae.id:null;
+ if(keep&&/^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName))return;
+ c.innerHTML=coordHTML();
+ $('#fab').classList.toggle('hide',!!SET.hideFab);
+}
+function tick(){const el=$('#insideTimer');if(!el||!S.entryAt)return;el.textContent=mmss(Date.now()-S.entryAt);setTimeout(tick,1000)}
+setInterval(()=>{const c=$('#cClock');if(c)c.textContent=mmss(Date.now()-SES.t0);$('#sbTime').textContent=clock()},1000);
+
+function startSession(saveOld){
+ clearT();
+ if(saveOld&&SES&&SES.ev.length>1){STORE.sessions.push(SES);save()}
+ S=fresh();SES=newSession();log('session_start',SET.scenario+' · '+SET.variant);render();
+}
+
+/* ---------- actions ---------- */
+const A={
+ start:()=>go('phone'),
+ 'sms-send':()=>{const ph=($('#phoneIn')||{}).value||S.phone;S.phone=ph;S.terms=!!($('#termsIn')||{}).checked;
+  if(ph.replace(/\D/g,'').length<9){toast('Wpisz pełny numer telefonu, 9 cyfr.');return}
+  if(!S.terms){toast('Zaznacz akceptację regulaminu.');return}
+  log('sms_sent');go('sms');S.sms=true;render();later(()=>{S.sms=false;render()},9000);later(()=>{const f=$('#sms0');if(f)f.focus()},50)},
+ 'sms-resend':()=>{S.smsCode=String(1000+Math.floor(Math.random()*9000));S.smsInput=['','','',''];S.smsError='';log('sms_sent','ponownie');S.sms=true;render();later(()=>{S.sms=false;render()},9000)},
+ logo:()=>{UI.logoTaps=(UI.logoTaps||0)+1;clearTimeout(UI.lt);UI.lt=setTimeout(()=>UI.logoTaps=0,900);if(UI.logoTaps>=3){SET.hideFab=false;save();renderCoord()}},
+ venue:v=>{S.venue=v;S.arriveAsk=false;const ok=canEnter();log('venue_open',V(v).short);if(!ok&&!V(v).closed)log('insufficient',V(v).short);go('venue')},
+ route:()=>{log('route_start',V(S.venue).short);go('route')},
+ 'topup-from-venue':()=>{S.pay={kind:'topup',amount:1500,method:'blik',stage:'choose',ret:S.venue};log('topup_open','z karty lokalu');S.tab='wallet';go('wallet')},
+ arrived:()=>{S.arriveAsk=true;render()},
+ 'arrive-yes':()=>{S.arriveAsk=false;log('arrive_yes');newCode();log('code_shown',S.code.value);go('code',true);schedVenue()},
+ 'arrive-no':()=>{S.arriveAsk=false;log('arrive_no');go('closed')},
+ 'closed-direct':()=>{log('arrive_no','z ekranu prowadzenia');go('closed')},
+ 'closed-send':()=>{S.closedFlag[S.venue]=true;S.reports.unshift({id:'r'+Date.now(),venue:S.venue,time:clock(),kind:['Lokal zamknięty mimo godzin w aplikacji'],from:'gość',state:'new',text:($('#closedTxt')||{}).value||'',mine:true});log('closed_report',V(S.venue).short);S.codeState=null;go('closedThanks',true);S.hist=['map']},
+ alt:()=>{go('closedThanks',true);S.hist=['map']},
+ 'code-new':()=>{S.codeTries++;newCode();log('code_new',S.code.value);render();schedVenue()},
+ help:()=>{log('help');toast('Pomoc Ulgi: w teście poproś koordynatora o pomoc.')},
+ leave:()=>go('rate',true),
+ mess:v=>{S.messFrom=v;S.mess={kind:[],photo:false,text:''};log('mess_open',v==='inside'?'z ekranu wizyty':'z oceny');go('mess')},
+ 'mess-kind':v=>{S.mess.text=($('#messTxt')||{}).value||S.mess.text;const k=S.mess.kind;S.mess.kind=k.includes(v)?k.filter(x=>x!==v):[...k,v];render()},
+ 'mess-photo':()=>{S.mess.text=($('#messTxt')||{}).value||S.mess.text;S.mess.photo=!S.mess.photo;render()},
+ 'mess-send':()=>{S.mess.text=($('#messTxt')||{}).value||'';S.reports.unshift({id:'r'+Date.now(),venue:S.venue,time:clock(),kind:S.mess.kind,from:'gość',photo:S.mess.photo,text:S.mess.text,state:'new',mine:true});log('mess_sent',S.mess.kind.join(', '));pop();toast('Zgłoszenie wysłane. Obsługa lokalu już je widzi.')},
+ star:v=>{S.rating=+v;render()},
+ chip:v=>{S.chips=S.chips.includes(v)?S.chips.filter(x=>x!==v):[...S.chips,v];render()},
+ 'rate-send':()=>{log('rate_sent',S.rating+(S.chips.length?' · '+S.chips.join(', '):''));if(SES.priceQs)go('price',true);else{log('done');go('done',true)}},
+ 'price-send':()=>{const a=[0,1,2,3].map(i=>(($('#pq'+i)||{}).value||'').replace(',','.'));log('price_sent',a.join('|'));log('done');go('done',true)},
+ 'price-skip':()=>{log('price_skip');log('done');go('done',true)},
+ 'done-map':()=>{S.venue=null;S.code=null;S.codeState=null;S.rating=0;S.chips=[];tab('map')},
+ tab:v=>{if(v==='wallet'&&S.pay.stage==='done')S.pay={kind:'topup',amount:1500,method:'blik',stage:'choose',ret:null};tab(v)},
+ back:()=>back(),
+ amt:v=>{S.pay.kind='topup';S.pay.amount=+v;render()},
+ 'pay-start':v=>{S.pay.kind=v;S.pay.stage='choose';if(v==='topup'&&!S.pay.amount)S.pay.amount=1500;log('topup_open',v==='pack'?'pakiet':price(S.pay.amount));go('pay')},
+ method:v=>{S.pay.method=v;render()},
+ 'pay-go':()=>{S.pay.stage='wait';render();later(()=>{const p=S.pay;const amt=p.kind==='pack'?P().pack:p.amount;
+  if(p.kind==='pack'){S.pack+=5;S.history.unshift({t:'Dziś '+clock(),l:'Pakiet 5 wejść ('+(p.method==='blik'?'BLIK':'karta')+')',a:0});log('pack_done',price(amt)+' · '+(p.method==='blik'?'BLIK':'karta'))}
+  else{S.balance+=amt;S.history.unshift({t:'Dziś '+clock(),l:'Doładowanie '+(p.method==='blik'?'BLIK':'kartą'),a:amt});log('topup_done',price(amt)+' · '+(p.method==='blik'?'BLIK':'karta'))}
+  p.stage='done';if(S.scr==='pay')render()},1800)},
+ 'pay-return':()=>{const r=S.pay.ret;S.pay={kind:'topup',amount:1500,method:'blik',stage:'choose',ret:null};S.tab='map';S.hist=[];S.venue=r;go('venue',true)},
+ referral:()=>{log('referral');go('referral')},
+ 'ref-copy':()=>{try{navigator.clipboard.writeText('KASIA-7').catch(()=>{})}catch(e){}toast('Kod skopiowany.')},
+ /* venue */
+ 'v-tab':v=>{S.vtab=v;render()},
+ 'v-admit':()=>{log('venue_admit');if(S.codeState==='wait'&&S.scr==='code')admit();else{if(S.code)S.code.state='ok';render()}},
+ 'v-reject':v=>{log('venue_reject',v==='limit'?'limit':'kod');venueReject(v)},
+ 'v-check':()=>{const val=([...document.querySelectorAll('[id=vCode]')].map(x=>x.value.trim()).find(x=>x))||'';
+  if(S.code&&S.code.state==='wait'&&val===S.code.value){A['v-admit']()}else{log('venue_reject','zły kod wpisany przez kasjera');UI.vmsg='Nie ma takiego aktywnego kodu.';alertV('Nie ma takiego aktywnego kodu. Poproś gościa o pokazanie ekranu z kodem.')}},
+ 'v-done':v=>{const r=S.reports.find(x=>x.id===v);if(r){r.state='done';log('venue_done',r.kind.join(', '))}render()},
+ 'v-guest':v=>{const x=S.visits.find(y=>y.id===v);UI.venueModal=x?{id:x.id,time:x.time}:null;render()},
+ 'v-guest-send':v=>{S.guestReports.unshift({time:UI.venueModal.time,reason:v});log('venue_report',v);UI.venueModal=null;render()},
+ 'v-guest-cancel':()=>{UI.venueModal=null;render()},
+ 'v-open':()=>{const id=panelVenue();S.vopen[id]=!S.vopen[id];render()},
+ 'v-lim':v=>{S.limit=Math.max(1,S.limit+(+v));render()},
+ /* coordinator */
+ 'c-open':()=>{$('#coordCol').classList.add('open');renderCoord()},
+ 'c-close':()=>{$('#coordCol').classList.remove('open')},
+ 'c-view':v=>{UI.side=v;renderCoord()},
+ 'c-new':()=>{startSession(true);if($('#coordCol').classList.contains('open'))$('#coordCol').classList.remove('open')},
+ 'c-reset':()=>{startSession(false);if($('#coordCol').classList.contains('open'))$('#coordCol').classList.remove('open')},
+ 'c-copy':v=>{UI.out=v==='sum'?sumCSV():evCSV();renderCoord();try{navigator.clipboard.writeText(UI.out).then(()=>flash('Skopiowano do schowka.'),()=>flash('Kopiowanie zablokowane – zaznacz tekst ręcznie.'))}catch(e){flash('Kopiowanie zablokowane – zaznacz tekst ręcznie.')}},
+ 'c-clear':()=>{UI.clearAsk=true;renderCoord()},
+ 'c-clear-no':()=>{UI.clearAsk=false;renderCoord()},
+ 'c-clear-yes':()=>{STORE.sessions=[];save();UI.clearAsk=false;UI.out='';renderCoord()},
+ 'c-hide':()=>{SET.hideFab=true;save();$('#coordCol').classList.remove('open');renderCoord()}
+};
+function alertV(msg){const w=document.querySelectorAll('.vwrap,#venueWide');w.forEach(x=>{const b=x.querySelector('.pad');if(b&&!b.querySelector('.vmsg'))b.insertAdjacentHTML('afterbegin',`<div class="notice bad vmsg">${esc(msg)}</div>`)})}
+function flash(msg){const c=$('#coordCol .cp:last-child');if(c){const p=document.createElement('p');p.className='m';p.style.color='var(--lamp)';p.textContent=msg;c.prepend(p);setTimeout(()=>p.remove(),2600)}}
+
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
+ const a=el.dataset.a;if(!A[a])return;
+ if(el.closest('#app'))SES.taps++;
+ A[a](el.dataset.v);
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-a]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(/^sms\d$/.test(t.id)){const i=+t.id[3];const d=t.value.replace(/\D/g,'').slice(-1);t.value=d;S.smsInput[i]=d;
+  if(d&&i<3){const n=$('#sms'+(i+1));if(n)n.focus()}
+  if(S.smsInput.every(x=>x)){const code=S.smsInput.join('');
+   if(code===S.smsCode){S.verified=true;S.sms=false;S.smsError='';log('verified');S.hist=[];S.tab='map';S.scr='map';log('screen',SCRNAME.map);render();toast('Konto gotowe. Pierwsze wejście masz gratis.',2600)}
+   else{S.smsError='To nie jest kod z SMS. Sprawdź wiadomość i wpisz go jeszcze raz.';S.smsInput=['','','',''];log('sms_wrong');render();later(()=>{const f=$('#sms0');if(f)f.focus()},30)}}
+  return}
+ if(t.id==='phoneIn')S.phone=t.value;
+ if(t.id==='termsIn')S.terms=t.checked;
+ if(t.id==='messTxt')S.mess.text=t.value;
+ if(/^pq\d$/.test(t.id))S.priceAns[+t.id[2]]=t.value;
+ if(t.id==='cNote')SES.note=t.value;
+ if(t.id==='cPart'){SET.participant=t.value;SES.participant=t.value;save()}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='termsIn')S.terms=t.checked;
+ if(t.id==='cScen'){SET.scenario=t.value;SET.start=SCEN[t.value].start;save();renderCoord()}
+ if(t.id==='cStart'){SET.start=t.value;save()}
+ if(t.id==='cVar'){SET.variant=t.value;save()}
+ if(t.id==='cConf'){SET.confirm=t.value;save()}
+ if(t.id==='cPQ'){SET.priceQs=t.checked;save()}
+});
+document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('#coordCol'))setTimeout(()=>{if(!$('#coordCol').contains(document.activeElement))renderCoord()},0)});
+addEventListener('resize',()=>renderVenue());
+
+startSession(false);
+}
+</script>
+</body>
+</html>
